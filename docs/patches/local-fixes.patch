@@ -1,0 +1,121 @@
+diff --git a/src/InovanceAutoshop.Worker/AutoshopEngine.cs b/src/InovanceAutoshop.Worker/AutoshopEngine.cs
+index f9fa063..bd446ee 100644
+--- a/src/InovanceAutoshop.Worker/AutoshopEngine.cs
++++ b/src/InovanceAutoshop.Worker/AutoshopEngine.cs
+@@ -1602,7 +1602,8 @@ public sealed unsafe partial class AutoshopEngine
+             object compResult = RunNativeCompileCore(ws);
+             if (hmiExportSummary != null)
+             {
+-                return new { compile = compResult, hmiExport = hmiExportSummary, ok = true };
++                bool compiled = JsonSerializer.SerializeToElement(compResult, Program.WireJson).GetProperty("ok").GetBoolean();
++                return new { compile = compResult, hmiExport = hmiExportSummary, ok = compiled };
+             }
+             return compResult;
+         }
+diff --git a/src/InovanceAutoshop.Worker/HcppContainer.cs b/src/InovanceAutoshop.Worker/HcppContainer.cs
+index 96e8f28..b14ad6a 100644
+--- a/src/InovanceAutoshop.Worker/HcppContainer.cs
++++ b/src/InovanceAutoshop.Worker/HcppContainer.cs
+@@ -76,6 +76,7 @@ public static class HcppContainer
+ 
+         string fullOutDir = Path.GetFullPath(outputDir);
+         Directory.CreateDirectory(fullOutDir);
++        RequireEmptyDestination(fullOutDir);
+         string normalizedRoot = fullOutDir.TrimEnd(Path.DirectorySeparatorChar) + Path.DirectorySeparatorChar;
+ 
+         using var msIn = new MemoryStream(raw, 0x24, (int)compSz, writable: false);
+@@ -196,6 +197,12 @@ public static class HcppContainer
+         return new HcppPackSummary(fullOut, outBytes.Length, allFiles.Count, crc, containerVersion);
+     }
+ 
++    private static void RequireEmptyDestination(string folder)
++    {
++        if (Directory.Exists(folder) && Directory.EnumerateFileSystemEntries(folder).Any())
++            throw new IOException($"Refusing to replace non-empty project directory: {folder}. Use a new path.");
++    }
++
+     public static ProjectWorkspaceContext ResolveWorkspace(string projectPath, bool isCreate = false, bool? packHcppOverride = null)
+     {
+         if (string.IsNullOrWhiteSpace(projectPath))
+@@ -203,6 +210,15 @@ public static class HcppContainer
+ 
+         string full = Path.GetFullPath(projectPath.Trim());
+         string ext = Path.GetExtension(full);
++        if (isCreate && packHcppOverride == true && !ext.Equals(".hcpp", StringComparison.OrdinalIgnoreCase))
++        {
++            string dir = ext.Equals(".hcp", StringComparison.OrdinalIgnoreCase) ? Path.GetDirectoryName(full)! : full;
++            string archive = Path.Combine(Path.GetDirectoryName(dir) ?? dir, Path.GetFileNameWithoutExtension(full) + ".hcpp");
++            if (File.Exists(archive))
++                throw new IOException($"Archive already exists: {archive}. Use a new path.");
++        }
++        if (isCreate && File.Exists(full))
++            throw new IOException($"Project already exists: {full}. Use a new path.");
+ 
+         if (string.Equals(ext, ".hcpp", StringComparison.OrdinalIgnoreCase))
+         {
+@@ -212,8 +228,7 @@ public static class HcppContainer
+ 
+             if (isCreate)
+             {
+-                if (Directory.Exists(workDir))
+-                    Directory.Delete(workDir, recursive: true);
++                RequireEmptyDestination(workDir);
+                 Directory.CreateDirectory(workDir);
+                 return new ProjectWorkspaceContext
+                 {
+@@ -225,29 +240,13 @@ public static class HcppContainer
+                 };
+             }
+ 
+-            string expectedHcp = Directory.Exists(workDir)
+-                ? (Directory.GetFiles(workDir, "*.hcp", SearchOption.TopDirectoryOnly).FirstOrDefault() ?? Path.Combine(workDir, stem + ".hcp"))
+-                : Path.Combine(workDir, stem + ".hcp");
+-
+-            bool needUnpack = !File.Exists(expectedHcp);
+-            if (!needUnpack && File.Exists(full))
+-            {
+-                DateTime hcppMtime = File.GetLastWriteTimeUtc(full);
+-                DateTime hcpMtime = File.GetLastWriteTimeUtc(expectedHcp);
+-                if (hcppMtime > hcpMtime.AddSeconds(1))
+-                    needUnpack = true;
+-            }
+-
+-            if (needUnpack)
+-            {
+-                if (!File.Exists(full))
+-                    throw new FileNotFoundException($"Project file not found: {full}", full);
+-                if (Directory.Exists(workDir))
+-                    Directory.Delete(workDir, recursive: true);
+-                Unpack(full, workDir, out string? unpackedHcp, out _, out _);
+-                if (!string.IsNullOrEmpty(unpackedHcp))
+-                    expectedHcp = unpackedHcp!;
+-            }
++            // The archive is the input. Never delete an existing sibling or trust its timestamps.
++            if (!File.Exists(full))
++                throw new FileNotFoundException($"Project file not found: {full}", full);
++            if (Directory.Exists(workDir) && Directory.EnumerateFileSystemEntries(workDir).Any())
++                workDir += "_" + Guid.NewGuid().ToString("N")[..12];
++            Unpack(full, workDir, out string? unpackedHcp, out _, out _);
++            string expectedHcp = unpackedHcp ?? throw new InvalidDataException("Missing .hcp in archive.");
+ 
+             return new ProjectWorkspaceContext
+             {
+@@ -264,7 +263,10 @@ public static class HcppContainer
+             string projDir = Path.GetDirectoryName(full) ?? Directory.GetCurrentDirectory();
+             string stem = Path.GetFileNameWithoutExtension(full);
+             if (isCreate)
++            {
++                RequireEmptyDestination(projDir);
+                 Directory.CreateDirectory(projDir);
++            }
+             else if (!File.Exists(full))
+                 throw new FileNotFoundException($"HCP project file not found: {full}", full);
+ 
+@@ -300,6 +302,7 @@ public static class HcppContainer
+ 
+         // Default: treat path without extension as directory containing <name>.hcp
+         string dirName = Path.GetFileName(full.TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar));
++        if (isCreate) RequireEmptyDestination(full);
+         Directory.CreateDirectory(full);
+         string defaultHcp = Path.Combine(full, dirName + ".hcp");
+         bool pack = packHcppOverride ?? false;

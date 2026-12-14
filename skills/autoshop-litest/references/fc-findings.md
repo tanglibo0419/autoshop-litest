@@ -1,0 +1,26 @@
+# liteST FC clipboard format and validation
+
+> Repository fixtures preserve the header, records, source and 32-byte suffix. The remaining bytes in the 8192-byte allocation are zeroed for privacy. Hashes and tail comparisons in this record describe the original local captures.
+
+AutoShop 6.2 uses `H530 FC ST Clip Format`, distinct from `H530 FB ST Clip Format`. The installed executable contains both format names. A captured liteST FC is 8192 bytes and begins `FF FE FF`, a one-byte name length, and a UTF-16LE FC name. The two `AutoShop` markers in the `FC_SkillProbe` samples are at offsets 30 and 361. The definition starts 217 bytes after the first marker; the source length is a little-endian uint32 205 bytes after the second marker, followed by the encoded source.
+
+The first compiled `FC_SkillProbe` sample has `IN A: INT`, `IN B: INT`, `OUT Result: INT`, `VAR Temp: INT`, no initial values, and body `Temp := A + B; Result := Temp;`. Its SHA-256 is `FDFFCA24286D3F8BDA9289D98636D69D14E42ED600697686DF1FF3D25C336DA6`; see [../assets/fc-skillprobe-plus.bin](../assets/fc-skillprobe-plus.bin). A second capture changed only `+` to `-` and has SHA-256 `D8010D90C78715D3140EA12749DA7E361658CCC1DC4B9CE0E65C716E042BFA45`; see [../assets/fc-skillprobe-minus.bin](../assets/fc-skillprobe-minus.bin). Both decode correctly with the FB body's `clSoftwareS` byte transform. Exactly one encoded body byte and 3634 tail bytes differ; no bytes before the source differ. The first 32 bytes following the body are stable.
+
+The FC definition flag is `512`, versus the observed FB flag `256`. Each FC variable record contains a type-text length and text, four-byte type code, name length and ASCII name, UTF-8 comment length and comment, then three four-byte flags. It has **no initial-value field**. In this sample, `INT` uses empty type text and code `4`; the first flag is `0=VAR`, `1=IN`, `2=OUT`; the last two are `0xFFFFFFFF` and `0`. Four zero padding bytes precede the second marker. `INOUT` and other FC type codes have not been sampled.
+
+Two generated FCs were independently decoded, written and read back byte-for-byte through the native clipboard, then pasted and compiled by the user in AutoShop:
+
+- [../assets/fc-skillmulti.bin](../assets/fc-skillmulti.bin), SHA-256 `B7ACBD534752237BF9ED0D6849A1809EE983469DA3809B7E2B930865736ABD6F`: same interface, renamed `FC_SkillMulti`, body `Temp := A * B; Result := Temp;`.
+- [../assets/fc-maxint.bin](../assets/fc-maxint.bin), SHA-256 `CE40D73B8A5FC0C7D601A7510D2041B7628C7D7E06762A12A7E081335D00A1F6`: generated from a JSON spec as `FC_MaxInt` with three INT variables (`A/B` IN, `Result` OUT) and a 53-byte conditional body. This validates changing name length, variable count, and ASCII body length in a generated FC.
+
+Use `scripts/fc-clipboard.js` for FC inspection and generation. The template-based `build` path preserves an existing variable table; the `build-block` path currently accepts only `INT` in `IN`, `OUT`, or `VAR`, with no initial value or comment. `scripts/generate-fc.ps1` wraps `build-block` using the first native FC as a template and writes the FC clipboard format. `scripts/capture.ps1 -Kind FC` captures the whole FC node; `-WaitSeconds` can watch for a copy when sending a chat reply replaces the clipboard. Do not use `clipboard.js` or its FB writer for an FC.
+
+The bundled H5U & Easy Instruction Guide V4.12, pages 55–56, states FC variables cannot have initial values, FC locals are non-retentive, and multi-cycle stateful instructions such as `MC_Power` cannot be used in an FC. It also shows a LiteST FC example. These language rules are separate from what the native clipboard generator currently encodes.
+
+## Formatted source capture (2026-11-10)
+
+The user formatted the generated `FC_MaxInt` in AutoShop and copied the whole FC again. The native [formatted capture](../assets/fc-maxint-formatted-capture.bin) has SHA-256 `ADCBDB0E268BE9DD75768B15C8141645A55FEF9AB28D3D25CAE11E9C586B7CD7`. It has the same name and three variable records as the generated one-line FC. The original body is 53 bytes, `IF A >= B THEN Result := A; ELSE Result := B; END_IF;`. The captured five-line body is 57 bytes: `IF A >= B THEN \nResult := A; \nELSE \nResult := B; \nEND_IF;`. The four line breaks are LF (`0A`), with no CR. Before the encoded body, only the four-byte body-length field changed (53 to 57); the post-body tail changed as the editor serialized its line metadata. The generated one-line formatting was caused by the one-line JSON `body`, not by a restriction in the FC codec.
+
+For generated FCs, author a readable multiline `body` before encoding; use `\n` inside JSON strings, indent statement lines, and place `THEN`/`ELSE`/`END_IF` on separate lines. The builder should preserve that text byte for byte rather than inserting line breaks by parsing source.
+
+The updated example JSON uses a five-line, indented 61-byte body. A newly generated [FC_MaxFmt](../assets/fc-maxfmt.bin), SHA-256 `CFE84CC1846FE6B47A52A09DD356EFF7BBC92F0AE01763B2D79821982A980C73`, was independently decoded and read back byte-for-byte from the native FC clipboard format. The user pasted it into AutoShop, confirmed it displayed as five lines, and reported successful compilation. This verifies multiline FC generation with LF newlines and indentation, including a body length change.

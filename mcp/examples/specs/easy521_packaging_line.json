@@ -1,0 +1,101 @@
+{
+  "projectPath": "./examples/easy521_packaging/Easy521_Packaging_Line.hcpp",
+  "model": "Easy521-0808TN",
+  "description": "汇川Easy521智能输送分拣包装线控制工程 (IEC结构体 + 掉电保持配方与产量计数 + ST输送区段FB + 多分支梯形图)",
+  "compile": true,
+  "packHcpp": true,
+  "structs": [
+    {
+      "name": "ST_PackRecipe",
+      "members": [
+        { "name": "diBatchTarget", "dataType": "DINT", "initValue": "50", "comment": "每箱目标包装数量" },
+        { "name": "rBeltSpeedMpm", "dataType": "REAL", "initValue": "18.5", "comment": "输送带设定线速度(m/min)" },
+        { "name": "rMaxSpeedMpm", "dataType": "REAL", "initValue": "30.0", "comment": "输送带最高允许速度(m/min)" }
+      ]
+    }
+  ],
+  "variables": [
+    { "name": "g_bStartBtn", "dataType": "BOOL", "softElem": "X0", "retain": false, "initValue": "0", "comment": "产线启动按钮" },
+    { "name": "g_bStopBtn", "dataType": "BOOL", "softElem": "X1", "retain": false, "initValue": "0", "comment": "产线停止按钮" },
+    { "name": "g_bEmergOk", "dataType": "BOOL", "softElem": "X2", "retain": false, "initValue": "0", "comment": "急停回路闭合正常(NC)" },
+    { "name": "g_bPhotoSensorIn", "dataType": "BOOL", "softElem": "X3", "retain": false, "initValue": "0", "comment": "入料光电检测传感器" },
+    { "name": "g_bBoxReadySensor", "dataType": "BOOL", "softElem": "X4", "retain": false, "initValue": "0", "comment": "包装箱到位光电传感器" },
+    { "name": "g_bDriveFaultIn", "dataType": "BOOL", "softElem": "X5", "retain": false, "initValue": "0", "comment": "变频驱动器故障反馈" },
+    { "name": "g_bResetBatchBtn", "dataType": "BOOL", "softElem": "X6", "retain": false, "initValue": "0", "comment": "手动清零当前箱计数按钮" },
+
+    { "name": "g_bBeltRunOut", "dataType": "BOOL", "softElem": "Y0", "retain": false, "initValue": "0", "comment": "主输送带运行输出" },
+    { "name": "g_bDiverterValve", "dataType": "BOOL", "softElem": "Y1", "retain": false, "initValue": "0", "comment": "满箱推箱分拣气缸电磁阀" },
+    { "name": "g_bRunGreenLamp", "dataType": "BOOL", "softElem": "Y2", "retain": false, "initValue": "0", "comment": "三色灯-运行绿灯" },
+    { "name": "g_bFaultRedLamp", "dataType": "BOOL", "softElem": "Y3", "retain": false, "initValue": "0", "comment": "三色灯-故障红灯" },
+
+    { "name": "g_bLineRun", "dataType": "BOOL", "softElem": "M0", "retain": false, "initValue": "0", "comment": "产线运行总标志" },
+    { "name": "g_bLineFault", "dataType": "BOOL", "softElem": "M1", "retain": false, "initValue": "0", "comment": "产线安全或驱动故障" },
+    { "name": "g_bItemPulse", "dataType": "BOOL", "softElem": "M2", "retain": false, "initValue": "0", "comment": "工件经过单周期上升沿脉冲" },
+    { "name": "g_bBatchFull", "dataType": "BOOL", "softElem": "M3", "retain": false, "initValue": "0", "comment": "当前包装箱满箱标志" },
+    { "name": "g_bPushDone", "dataType": "BOOL", "softElem": "M4", "retain": false, "initValue": "0", "comment": "推箱气缸动作1.5秒完成标志" },
+    { "name": "g_bZoneEnable", "dataType": "BOOL", "softElem": "M5", "retain": false, "initValue": "0", "comment": "输送带允许进料运行" },
+    { "name": "g_bZoneAlarm", "dataType": "BOOL", "softElem": "M6", "retain": false, "initValue": "0", "comment": "输送区段FB故障输出" },
+
+    { "name": "g_stRecipe", "dataType": "ST_PackRecipe", "softElem": "", "retain": true, "initValue": "", "comment": "掉电保持包装配方参数" },
+    { "name": "g_diCurrBoxCount", "dataType": "DINT", "softElem": "", "retain": true, "initValue": "0", "comment": "掉电保持当前箱已装数量" },
+    { "name": "g_diTotalBoxes", "dataType": "DINT", "softElem": "", "retain": true, "initValue": "0", "comment": "掉电保持累计完成总箱数" },
+    { "name": "g_diPushElapsedMs", "dataType": "DINT", "softElem": "", "retain": false, "initValue": "0", "comment": "推箱气缸保持计时(ms)" },
+    { "name": "g_rActualBeltMpm", "dataType": "REAL", "softElem": "", "retain": false, "initValue": "0.0", "comment": "当前实际输出线速度(m/min)" },
+
+    { "name": "fbInfeedZone", "dataType": "FB_ConveyorZone", "comment": "主进料输送区段控制功能块实例" }
+  ],
+  "pous": [
+    {
+      "name": "FB_ConveyorZone",
+      "language": "ST",
+      "kind": "FB",
+      "parameters": [
+        { "name": "bEnable", "direction": "VAR_INPUT", "dataType": "BOOL", "comment": "输送区段运行使能" },
+        { "name": "bDriveFault", "direction": "VAR_INPUT", "dataType": "BOOL", "comment": "驱动器外部故障" },
+        { "name": "rSetSpeed", "direction": "VAR_INPUT", "dataType": "REAL", "comment": "设定线速度" },
+        { "name": "rMaxSpeed", "direction": "VAR_INPUT", "dataType": "REAL", "comment": "最大允许线速度" },
+        { "name": "bMotorOut", "direction": "VAR_OUTPUT", "dataType": "BOOL", "comment": "电机运行指令" },
+        { "name": "bAlarmOut", "direction": "VAR_OUTPUT", "dataType": "BOOL", "comment": "区段故障输出" },
+        { "name": "rOutSpeed", "direction": "VAR_OUTPUT", "dataType": "REAL", "comment": "限幅后输出线速度" }
+      ],
+      "code": "IF bDriveFault THEN\r\n    bMotorOut := FALSE;\r\n    bAlarmOut := TRUE;\r\n    rOutSpeed := 0.0;\r\nELSIF bEnable THEN\r\n    bMotorOut := TRUE;\r\n    bAlarmOut := FALSE;\r\n    IF rSetSpeed > rMaxSpeed THEN\r\n        rOutSpeed := rMaxSpeed;\r\n    ELSIF rSetSpeed < 0.0 THEN\r\n        rOutSpeed := 0.0;\r\n    ELSE\r\n        rOutSpeed := rSetSpeed;\r\n    END_IF;\r\nELSE\r\n    bMotorOut := FALSE;\r\n    bAlarmOut := FALSE;\r\n    rOutSpeed := 0.0;\r\nEND_IF;"
+    },
+    {
+      "name": "SBR_BATCH_COUNT",
+      "language": "ST",
+      "kind": "SBR",
+      "code": "// 工件入箱计数、满箱判定与换箱自动归零子程序\r\nIF g_stRecipe.diBatchTarget <= 0 THEN\r\n    g_stRecipe.diBatchTarget := 50;\r\nEND_IF;\r\n\r\nIF g_bResetBatchBtn THEN\r\n    g_diCurrBoxCount := 0;\r\n    g_bBatchFull := FALSE;\r\nELSIF g_bPushDone THEN\r\n    g_diCurrBoxCount := 0;\r\n    g_diTotalBoxes := g_diTotalBoxes + 1;\r\n    g_bBatchFull := FALSE;\r\nELSIF g_bLineRun AND g_bItemPulse AND NOT g_bBatchFull THEN\r\n    g_diCurrBoxCount := g_diCurrBoxCount + 1;\r\n    IF g_diCurrBoxCount >= g_stRecipe.diBatchTarget THEN\r\n        g_bBatchFull := TRUE;\r\n    END_IF;\r\nEND_IF;"
+    },
+    {
+      "name": "MAIN",
+      "language": "LD",
+      "kind": "MAIN",
+      "networks": [
+        {
+          "comment": "网络1：急停与驱动器综合故障联锁",
+          "il": "LDI g_bEmergOk\nOR g_bDriveFaultIn\nOUT g_bLineFault"
+        },
+        {
+          "comment": "网络2：产线总启停自锁回路",
+          "il": "LD g_bStartBtn\nOR g_bLineRun\nANDI g_bStopBtn\nANDI g_bLineFault\nOUT g_bLineRun"
+        },
+        {
+          "comment": "网络3：入料光电上升沿检测与批次计数ST子程序调用(MPS/MPP)",
+          "il": "LD M8000\nMPS\nANDP g_bPhotoSensorIn\nOUT g_bItemPulse\nMPP\nCALL SBR_BATCH_COUNT"
+        },
+        {
+          "comment": "网络4：满箱停带推箱分拣延时控制(推箱电磁阀动作1500ms后自动复位计数)",
+          "il": "LD g_bLineRun\nAND g_bBatchFull\nMPS\nOUT g_bDiverterValve\nMPP\nTONR K1500 - g_bPushDone g_diPushElapsedMs"
+        },
+        {
+          "comment": "网络5：包装箱就位且未满箱时使能主进料输送区段FB实例",
+          "il": "LD g_bLineRun\nAND g_bBoxReadySensor\nANDI g_bBatchFull\nOUT g_bZoneEnable\nLD M8000\nCALL_FB FB_ConveyorZone fbInfeedZone g_bZoneEnable g_bDriveFaultIn g_stRecipe.rBeltSpeedMpm g_stRecipe.rMaxSpeedMpm g_bBeltRunOut g_bZoneAlarm g_rActualBeltMpm"
+        },
+        {
+          "comment": "网络6：三色指示灯多输出驱动",
+          "il": "LD M8000\nMPS\nAND g_bLineRun\nOUT g_bRunGreenLamp\nMPP\nAND g_bLineFault\nOR g_bZoneAlarm\nOUT g_bFaultRedLamp"
+        }
+      ]
+    }
+  ]
+}

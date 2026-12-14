@@ -1,0 +1,31 @@
+# Build outputs
+bin/
+obj/
+publish/
+*.user
+*.suo
+.vs/
+
+# Temporary / runtime files
+*.tmp
+*.log
+*.hcp.xml
+*.boot.xml
+tmp/
+work_tmp/
+.venv/
+__pycache__/
+
+# AutoShop transient compile scratch directories
+**/STTemp/
+**/Temp/
+**/Compile/
+**/BackUP/
+
+# Never commit proprietary vendor binaries (BYOI: Bring Your Own Installation)
+AutoShop.exe
+StLang.exe
+ld.lld.exe
+*.dll
+*.exe
+*.o

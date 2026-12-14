@@ -1,0 +1,1 @@
+g_OutputValue := g_InputValue * 2；

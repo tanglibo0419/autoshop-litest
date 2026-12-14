@@ -1,0 +1,15 @@
+{
+  "pous": 2,
+  "globals": 2,
+  "instances": 0,
+  "review": [],
+  "st_object_sha256": "3039b4dfe7e9e530b5d4456e089bfeaf81fa2d68955019bc7f8b771620e5789a",
+  "sha256": "8eb80278ea5bb2b1b00c7f3fac600a86af9de85c600f72bb795fab781fdd98fd",
+  "artifacts": {
+    "Output.prg": "3bfe2324eba14f55199d5bb4d0ee72d265a7453fc78b0c6e66d265ae21adb63b",
+    "userprog.prg": "e0bf2b33022e2819b36e31f9cdea1626ca7191b8f33addc126eb444be044f5f2"
+  },
+  "summary": "统计 - (0)错误,(28)步占用/(200000)总容量,非保持变量区使用:40.60K/1920K,保持变量区使用:0.00K/128K",
+  "warnings": 0,
+  "elapsed_ms": 1992
+}

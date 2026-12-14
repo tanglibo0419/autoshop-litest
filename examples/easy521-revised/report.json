@@ -1,0 +1,51 @@
+{
+  "status": "verified",
+  "attempts": [
+    {
+      "folder": "attempt-01",
+      "spec_sha256": "fb00a4e4c7337128fb3a67ad962a2d33edf4bca69ad46e36e487c75c47bea699",
+      "input_sha256": "4629be79b52f8ce05abdb7946ba69ffd2633e8f8132c2253df48737c0ccb7ee0",
+      "summary": "统计 - (0)错误,(28)步占用/(200000)总容量,非保持变量区使用:40.60K/1920K,保持变量区使用:0.00K/128K",
+      "errors": 0,
+      "warnings": 0,
+      "issues": [],
+      "compiled": true
+    }
+  ],
+  "history": [
+    "2d38b88492fa71b5ab75c520cfdb077e3e6ec23b46f2f7cb0d14168686ba073b"
+  ],
+  "revision": {
+    "reason": "算例约定将输入值乘以二写入输出。变量表中仅 g_InputValue 是输入，g_OutputValue 为赋值目标。",
+    "pou": "SBR_Calc",
+    "before": "g_OutputValue := g_InpuzValue * 2;",
+    "after": "g_OutputValue := g_InputValue * 2;"
+  },
+  "project_name": "EasySymbol",
+  "cpu": {
+    "server": {
+      "name": "inovance-autoshop-mcp",
+      "version": "1.0.0"
+    },
+    "tool_count": 22,
+    "version": "4.12.0.3",
+    "model": "Easy521",
+    "gcmModal": "H6UA8",
+    "hardwareFile": "H6UA8.dll"
+  },
+  "checks": {
+    "pous": 2,
+    "globals": 2,
+    "instances": 0,
+    "review": [],
+    "st_object_sha256": "3039b4dfe7e9e530b5d4456e089bfeaf81fa2d68955019bc7f8b771620e5789a",
+    "sha256": "9a802277f1e44a0ee332875ec376312bf769aa7f8b6edab8955df1aaed453697",
+    "artifacts": {
+      "Output.prg": "3bfe2324eba14f55199d5bb4d0ee72d265a7453fc78b0c6e66d265ae21adb63b",
+      "userprog.prg": "e0bf2b33022e2819b36e31f9cdea1626ca7191b8f33addc126eb444be044f5f2"
+    },
+    "summary": "统计 - (0)错误,(28)步占用/(200000)总容量,非保持变量区使用:40.60K/1920K,保持变量区使用:0.00K/128K",
+    "warnings": 0,
+    "elapsed_ms": 2178
+  }
+}

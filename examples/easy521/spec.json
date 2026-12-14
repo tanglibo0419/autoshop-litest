@@ -1,0 +1,37 @@
+{
+  "model": "Easy521",
+  "description": "离线编译与回读测试，无物理输出",
+  "variables": [
+    {
+      "name": "g_InputValue",
+      "dataType": "INT",
+      "initValue": "21",
+      "comment": "测试输入值"
+    },
+    {
+      "name": "g_OutputValue",
+      "dataType": "INT",
+      "initValue": "0",
+      "comment": "测试计算结果"
+    }
+  ],
+  "pous": [
+    {
+      "name": "SBR_Calc",
+      "kind": "SBR",
+      "language": "ST",
+      "code": "// 离线计算验证\r\ng_OutputValue := g_InputValue * 2;"
+    },
+    {
+      "name": "MAIN",
+      "kind": "MAIN",
+      "language": "LD",
+      "networks": [
+        {
+          "comment": "调用计算子程序",
+          "il": "LD M8000\nCALL SBR_Calc"
+        }
+      ]
+    }
+  ]
+}

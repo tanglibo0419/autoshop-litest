@@ -1,0 +1,44 @@
+{
+  "model": "Easy521",
+  "description": "离线编译与回读测试，无物理输出",
+  "variables": [
+    {
+      "name": "g_InputValue",
+      "dataType": "INT",
+      "initValue": "21",
+      "comment": "测试输入值",
+      "softElem": "D100"
+    },
+    {
+      "name": "g_OutputValue",
+      "dataType": "INT",
+      "initValue": "0",
+      "comment": "测试计算结果",
+      "softElem": "D101"
+    }
+  ],
+  "pous": [
+    {
+      "name": "SBR_Calc",
+      "kind": "SBR",
+      "language": "ST",
+      "sourceFile": "sample.st"
+    },
+    {
+      "name": "MAIN",
+      "kind": "MAIN",
+      "language": "LD",
+      "networks": [
+        {
+          "comment": "调用计算子程序",
+          "il": "LD M8000\nCALL SBR_Calc"
+        }
+      ]
+    }
+  ],
+  "hmiExport": {
+    "plcDeviceName": "Offline_Demo",
+    "onlyMappedOrHmi": false,
+    "format": "ebpro_csv"
+  }
+}

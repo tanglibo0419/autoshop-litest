@@ -1,0 +1,109 @@
+{
+  "projectPath": "./examples/h3u_water_supply/H3U_ThreePump_WaterSupply.hcpp",
+  "model": "H3U-3232MT",
+  "description": "汇川H3U三泵恒压供水定时轮换、高低压加减载与故障自动备投控制系统 (多分支梯形图 + 子程序 + 中文符号表)",
+  "compile": true,
+  "packHcpp": true,
+  "variables": [
+    { "name": "总启动按钮", "softElem": "X0", "comment": "面板启动按钮(常开)" },
+    { "name": "总停止按钮", "softElem": "X1", "comment": "面板停止按钮(常开)" },
+    { "name": "急停正常输入", "softElem": "X2", "comment": "急停蘑菇头正常闭合(常闭)" },
+    { "name": "自动模式旋钮", "softElem": "X3", "comment": "1=自动轮换恒压模式" },
+    { "name": "泵1热继故障", "softElem": "X4", "comment": "1号水泵热过载故障输入" },
+    { "name": "泵2热继故障", "softElem": "X5", "comment": "2号水泵热过载故障输入" },
+    { "name": "泵3热继故障", "softElem": "X6", "comment": "3号水泵热过载故障输入" },
+    { "name": "水箱缺水保护", "softElem": "X7", "comment": "清水箱超低液位缺水信号" },
+    { "name": "管网低压开关", "softElem": "X10", "comment": "管网压力低于下限需加泵" },
+    { "name": "管网高压开关", "softElem": "X11", "comment": "管网压力达到上限可减泵" },
+    { "name": "手动轮换按钮", "softElem": "X12", "comment": "运维手动切换主用泵按钮" },
+
+    { "name": "一号泵主接触器", "softElem": "Y0", "comment": "1号供水泵运行输出" },
+    { "name": "二号泵主接触器", "softElem": "Y1", "comment": "2号供水泵运行输出" },
+    { "name": "三号泵主接触器", "softElem": "Y2", "comment": "3号供水泵运行输出" },
+    { "name": "系统运行指示灯", "softElem": "Y3", "comment": "供水系统运行绿灯" },
+    { "name": "综合故障报警灯", "softElem": "Y4", "comment": "故障声光报警黄红灯" },
+    { "name": "水箱缺水报警灯", "softElem": "Y5", "comment": "水源缺水停机保护灯" },
+    { "name": "辅泵增压指示灯", "softElem": "Y6", "comment": "双泵并联增压供水灯" },
+
+    { "name": "系统总运行", "softElem": "M0", "comment": "供水系统运行主锁存" },
+    { "name": "紧急停机锁存", "softElem": "M1", "comment": "急停或水源缺水或三泵全故障" },
+    { "name": "存在单泵故障", "softElem": "M2", "comment": "任意一台水泵热继报警" },
+    { "name": "一号泵为主泵", "softElem": "M10", "comment": "当前轮换周期1#泵为主用" },
+    { "name": "二号泵为主泵", "softElem": "M11", "comment": "当前轮换周期2#泵为主用" },
+    { "name": "三号泵为主泵", "softElem": "M12", "comment": "当前轮换周期3#泵为主用" },
+    { "name": "轮换脉冲触发", "softElem": "M15", "comment": "定时到达、手动切换或主泵故障单周期脉冲" },
+    { "name": "辅泵增压投入", "softElem": "M20", "comment": "管网持续低压投入第二台辅泵" },
+
+    { "name": "HMI系统状态字", "softElem": "D0", "comment": "HMI监控状态码(0=停机,1=单泵,2=双泵增压,9=故障)" },
+    { "name": "当前主泵编号", "softElem": "D2", "comment": "HMI显示当前主用泵号(1~3)" },
+    { "name": "累计轮换次数", "softElem": "D4", "comment": "三泵累计轮换切换次数" }
+  ],
+  "pous": [
+    {
+      "name": "SBR_000",
+      "language": "LD",
+      "kind": "SBR",
+      "networks": [
+        {
+          "comment": "子程序网络1：HMI运行状态字编码与当前主用泵号刷新(MPS/MRD/MPP多分支)",
+          "il": "LD M8000\nMPS\nANI M0\nMOV K0 D0\nMRD\nAND M0\nANI M20\nMOV K1 D0\nMRD\nAND M0\nAND M20\nMOV K2 D0\nMPP\nAND M1\nMOV K9 D0"
+        },
+        {
+          "comment": "子程序网络2：写入当前主用泵编号(1~3)供触摸屏监控",
+          "il": "LD M8000\nMPS\nAND M10\nMOV K1 D2\nMRD\nAND M11\nMOV K2 D2\nMPP\nAND M12\nMOV K3 D2"
+        }
+      ]
+    },
+    {
+      "name": "MAIN",
+      "language": "LD",
+      "kind": "MAIN",
+      "networks": [
+        {
+          "comment": "网络1：系统级紧急停机保护汇总(急停断开、清水箱缺水或三台水泵同时过载)",
+          "il": "LDI X2\nOR X7\nLD X4\nAND X5\nAND X6\nORB\nOUT M1"
+        },
+        {
+          "comment": "网络2：总启停自锁与安全联锁控制回路",
+          "il": "LD X0\nOR M0\nANI X1\nANI M1\nOUT M0"
+        },
+        {
+          "comment": "网络3：上电或三态全空时默认初始化1号泵为主用泵(M10)",
+          "il": "LD M8002\nLDI M10\nANI M11\nANI M12\nORB\nSET M10\nRST M11\nRST M12"
+        },
+        {
+          "comment": "网络4：定时轮换计时器(T0=600即60秒)与轮换触发条件(定时到达/手动按钮/当前主泵热继故障自投)",
+          "il": "LD M0\nAND X3\nANI T0\nOUT T0 K600"
+        },
+        {
+          "comment": "网络5：多源轮换脉冲合成(ORB多分支：T0定时、X12上升沿、或当前主泵突发故障自动切泵)",
+          "il": "LD T0\nORP X12\nLD M10\nAND X4\nORB\nLD M11\nAND X5\nORB\nLD M12\nAND X6\nORB\nPLS M15"
+        },
+        {
+          "comment": "网络6：三泵环形移位状态机与轮换计数(1#->2#->3#->1#)",
+          "il": "LD M15\nMPS\nINC D4\nMRD\nAND M10\nRST M10\nSET M11\nSET M30\nMRD\nAND M11\nANI M30\nRST M11\nSET M12\nSET M30\nMPP\nAND M12\nANI M30\nRST M12\nSET M10\nLD M8000\nRST M30"
+        },
+        {
+          "comment": "网络7：管网高低压防抖延时加减泵控制(低压3秒投入辅泵M20，高压2秒切除辅泵M20)",
+          "il": "LD M0\nMPS\nAND X10\nANI M20\nOUT T1 K30\nMRD\nAND T1\nSET M20\nMRD\nAND X11\nAND M20\nOUT T2 K20\nMPP\nAND T2\nRST M20\nLDI M0\nRST M20"
+        },
+        {
+          "comment": "网络8：1号水泵主接触器(Y0)多分支输出(1#主用，或3#主用且辅泵投入，或2#辅泵故障备投)",
+          "il": "LD M10\nLD M12\nAND M20\nORB\nLD M11\nAND M20\nAND X6\nORB\nAND M0\nANI X4\nOUT Y0"
+        },
+        {
+          "comment": "网络9：2号水泵主接触器(Y1)多分支输出(2#主用，或1#主用且辅泵投入，或3#辅泵故障备投)",
+          "il": "LD M11\nLD M10\nAND M20\nORB\nLD M12\nAND M20\nAND X4\nORB\nAND M0\nANI X5\nOUT Y1"
+        },
+        {
+          "comment": "网络10：3号水泵主接触器(Y2)多分支输出(3#主用，或2#主用且辅泵投入，或1#辅泵故障备投)",
+          "il": "LD M12\nLD M11\nAND M20\nORB\nLD M10\nAND M20\nAND X5\nORB\nAND M0\nANI X6\nOUT Y2"
+        },
+        {
+          "comment": "网络11：现场状态指示灯驱动与HMI状态编码子程序调用(MPS/MRD/MPP)",
+          "il": "LD X4\nOR X5\nOR X6\nOUT M2\nLD M8000\nMPS\nAND M0\nOUT Y3\nMRD\nAND M20\nOUT Y6\nMRD\nAND X7\nOUT Y5\nMRD\nAND M1\nOR M2\nOUT Y4\nMPP\nCALL SBR_000"
+        }
+      ]
+    }
+  ]
+}

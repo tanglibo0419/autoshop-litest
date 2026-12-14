@@ -1,0 +1,36 @@
+{
+  "model": "H5U",
+  "description": "离线样例：整数采样值限幅，记录超限状态，无物理输出",
+  "variables": [
+    {"name":"g_Sample","dataType":"INT","initValue":"125","comment":"采样值"},
+    {"name":"g_Limited","dataType":"INT","initValue":"0","comment":"限幅结果"},
+    {"name":"g_Over","dataType":"BOOL","initValue":"0","comment":"超出上限"},
+    {"name":"fbSample","dataType":"FB_SampleCheck","comment":"采样判断实例"}
+  ],
+  "pous": [
+    {
+      "name":"FB_SampleCheck","kind":"FB","language":"ST",
+      "parameters":[
+        {"name":"iSample","direction":"VAR_INPUT","dataType":"INT"},
+        {"name":"bOver","direction":"VAR_OUTPUT","dataType":"BOOL"}
+      ],
+      "code":"bOver := iSample > 100;"
+    },
+    {
+      "name":"FC_UpperLimit","kind":"FC","language":"ST",
+      "parameters":[
+        {"name":"iValue","direction":"VAR_INPUT","dataType":"INT"},
+        {"name":"iResult","direction":"VAR_OUTPUT","dataType":"INT"}
+      ],
+      "code":"IF iValue > 100 THEN\n    iResult := 100;\nELSE\n    iResult := iValue;\nEND_IF;"
+    },
+    {
+      "name":"SBR_Calc","kind":"SBR","language":"ST",
+      "code":"// 先判断，再限幅\nfbSample(iSample := g_Sample, bOver => g_Over);\nFC_UpperLimit(iValue := g_Sample, iResult => g_Limited);"
+    },
+    {
+      "name":"MAIN","kind":"MAIN","language":"LD",
+      "networks":[{"comment":"周期调用","il":"LD M8000\nCALL SBR_Calc"}]
+    }
+  ]
+}

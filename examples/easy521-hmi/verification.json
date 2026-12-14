@@ -1,0 +1,16 @@
+{
+  "pous": 2,
+  "globals": 2,
+  "instances": 0,
+  "review": [],
+  "st_object_sha256": "98824ceece639538c707d380deb7e9c7e4e5b621da5b3cb7b211418b173eecba",
+  "hmi_tags": 2,
+  "sha256": "60bee6b5a3082943adfa2ccc5f37e9734b0acc5e42552291f226c9ba671c1f82",
+  "artifacts": {
+    "Output.prg": "3bfe2324eba14f55199d5bb4d0ee72d265a7453fc78b0c6e66d265ae21adb63b",
+    "userprog.prg": "e0bf2b33022e2819b36e31f9cdea1626ca7191b8f33addc126eb444be044f5f2"
+  },
+  "summary": "统计 - (0)错误,(28)步占用/(200000)总容量,非保持变量区使用:40.60K/1920K,保持变量区使用:0.00K/128K",
+  "warnings": 0,
+  "elapsed_ms": 1752
+}

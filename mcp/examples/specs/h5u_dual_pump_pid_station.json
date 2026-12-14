@@ -1,0 +1,147 @@
+{
+  "projectPath": "./examples/h5u_station/H5U_DualPump_PID_Station.hcpp",
+  "model": "H5U-1614MTD",
+  "description": "汇川H5U双泵恒压供水智能工作站 (IEC结构体 + 掉电保持变量 + 自定义ST功能块FB + ST恒压算法子程序 + 多分支梯形图)",
+  "compile": true,
+  "packHcpp": true,
+  "structs": [
+    {
+      "name": "ST_PidConfig",
+      "members": [
+        { "name": "rKp", "dataType": "REAL", "initValue": "12.0", "comment": "比例增益Kp" },
+        { "name": "rKi", "dataType": "REAL", "initValue": "1.5", "comment": "积分增益Ki" },
+        { "name": "rMinHz", "dataType": "REAL", "initValue": "20.0", "comment": "最低运行频率Hz" },
+        { "name": "rMaxHz", "dataType": "REAL", "initValue": "50.0", "comment": "最高输出频率Hz" },
+        { "name": "rStageOnDiffBar", "dataType": "REAL", "initValue": "0.6", "comment": "辅泵投入压差阈值Bar" },
+        { "name": "rStageOffDiffBar", "dataType": "REAL", "initValue": "0.15", "comment": "辅泵退出压差阈值Bar" }
+      ]
+    },
+    {
+      "name": "ST_PumpRuntime",
+      "members": [
+        { "name": "bRunning", "dataType": "BOOL", "initValue": "0", "comment": "运行状态" },
+        { "name": "bFault", "dataType": "BOOL", "initValue": "0", "comment": "故障锁定状态" },
+        { "name": "rCurrentHz", "dataType": "REAL", "initValue": "0.0", "comment": "当前给定频率Hz" },
+        { "name": "diStartCount", "dataType": "DINT", "initValue": "0", "comment": "累计启动次数" },
+        { "name": "diRunSeconds", "dataType": "DINT", "initValue": "0", "comment": "累计运行秒数" }
+      ]
+    }
+  ],
+  "variables": [
+    { "name": "g_bStartBtn", "dataType": "BOOL", "softElem": "X0", "retain": false, "initValue": "0", "comment": "面板启动按钮(NO)" },
+    { "name": "g_bStopBtn", "dataType": "BOOL", "softElem": "X1", "retain": false, "initValue": "0", "comment": "面板停止按钮(NO)" },
+    { "name": "g_bEmergStopOk", "dataType": "BOOL", "softElem": "X2", "retain": false, "initValue": "0", "comment": "急停安全回路正常(NC)" },
+    { "name": "g_bPump1Thermal", "dataType": "BOOL", "softElem": "X3", "retain": false, "initValue": "0", "comment": "1号泵热继过载故障" },
+    { "name": "g_bPump2Thermal", "dataType": "BOOL", "softElem": "X4", "retain": false, "initValue": "0", "comment": "2号泵热继过载故障" },
+    { "name": "g_bAutoMode", "dataType": "BOOL", "softElem": "X5", "retain": false, "initValue": "0", "comment": "手自动旋钮(1=自动恒压)" },
+    { "name": "g_bManualPump1", "dataType": "BOOL", "softElem": "X6", "retain": false, "initValue": "0", "comment": "手动1号泵点动请求" },
+    { "name": "g_bManualPump2", "dataType": "BOOL", "softElem": "X7", "retain": false, "initValue": "0", "comment": "手动2号泵点动请求" },
+    { "name": "g_bLowWaterFault", "dataType": "BOOL", "softElem": "X10", "retain": false, "initValue": "0", "comment": "蓄水池缺水低液位故障" },
+
+    { "name": "g_bPump1Contactor", "dataType": "BOOL", "softElem": "Y0", "retain": false, "initValue": "0", "comment": "1号泵变频运行输出" },
+    { "name": "g_bPump2Contactor", "dataType": "BOOL", "softElem": "Y1", "retain": false, "initValue": "0", "comment": "2号泵变频运行输出" },
+    { "name": "g_bSysRunLamp", "dataType": "BOOL", "softElem": "Y2", "retain": false, "initValue": "0", "comment": "系统运行指示灯" },
+    { "name": "g_bSysAlarmLamp", "dataType": "BOOL", "softElem": "Y3", "retain": false, "initValue": "0", "comment": "系统综合故障报警灯" },
+    { "name": "g_bAssistActiveLamp", "dataType": "BOOL", "softElem": "Y4", "retain": false, "initValue": "0", "comment": "双泵并联增压指示灯" },
+
+    { "name": "g_bSysRun", "dataType": "BOOL", "softElem": "M0", "retain": false, "initValue": "0", "comment": "系统总运行标志" },
+    { "name": "g_bAnyFault", "dataType": "BOOL", "softElem": "M1", "retain": false, "initValue": "0", "comment": "综合停机故障标志" },
+    { "name": "g_bAssistStageOn", "dataType": "BOOL", "softElem": "M2", "retain": false, "initValue": "0", "comment": "辅泵并网增压激活标志" },
+    { "name": "g_bPump1Enable", "dataType": "BOOL", "softElem": "M10", "retain": false, "initValue": "0", "comment": "1号泵综合使能信号" },
+    { "name": "g_bPump2Enable", "dataType": "BOOL", "softElem": "M11", "retain": false, "initValue": "0", "comment": "2号泵综合使能信号" },
+    { "name": "g_bPump1Alarm", "dataType": "BOOL", "softElem": "M12", "retain": false, "initValue": "0", "comment": "1号泵FB故障输出" },
+    { "name": "g_bPump2Alarm", "dataType": "BOOL", "softElem": "M13", "retain": false, "initValue": "0", "comment": "2号泵FB故障输出" },
+    { "name": "g_bRotateReq", "dataType": "BOOL", "softElem": "M14", "retain": false, "initValue": "0", "comment": "定时轮换请求触发标志" },
+    { "name": "g_bRotateTimerDone", "dataType": "BOOL", "softElem": "M15", "retain": false, "initValue": "0", "comment": "单泵连续运行定时到达标志" },
+    { "name": "g_diRotateElapsedMs", "dataType": "DINT", "softElem": "", "retain": false, "initValue": "0", "comment": "当前轮换周期已运行毫秒数(ms)" },
+
+    { "name": "g_rPressSetpointBar", "dataType": "REAL", "softElem": "", "retain": true, "initValue": "4.5", "comment": "掉电保持目标管网压力(Bar)" },
+    { "name": "g_stPidCfg", "dataType": "ST_PidConfig", "softElem": "", "retain": true, "initValue": "", "comment": "掉电保持PI与加减泵配置参数" },
+    { "name": "g_iLeadPumpNo", "dataType": "INT", "softElem": "", "retain": true, "initValue": "1", "comment": "掉电保持当前主用泵编号(1或2)" },
+    { "name": "g_diRotationCount", "dataType": "DINT", "softElem": "", "retain": true, "initValue": "0", "comment": "掉电保持主备轮换总次数" },
+
+    { "name": "g_rPressFeedbackBar", "dataType": "REAL", "softElem": "", "retain": false, "initValue": "3.8", "comment": "当前管网压力反馈值(Bar)" },
+    { "name": "g_rIntegralTermHz", "dataType": "REAL", "softElem": "", "retain": false, "initValue": "0.0", "comment": "PI控制器积分累计分量(Hz)" },
+    { "name": "g_rPump1TargetHz", "dataType": "REAL", "softElem": "", "retain": false, "initValue": "0.0", "comment": "1号泵目标给定频率(Hz)" },
+    { "name": "g_rPump2TargetHz", "dataType": "REAL", "softElem": "", "retain": false, "initValue": "0.0", "comment": "2号泵目标给定频率(Hz)" },
+    { "name": "g_rPump1ActualHz", "dataType": "REAL", "softElem": "", "retain": false, "initValue": "0.0", "comment": "1号泵FB斜坡限幅后输出频率(Hz)" },
+    { "name": "g_rPump2ActualHz", "dataType": "REAL", "softElem": "", "retain": false, "initValue": "0.0", "comment": "2号泵FB斜坡限幅后输出频率(Hz)" },
+    { "name": "g_rManualFreqHz", "dataType": "REAL", "softElem": "", "retain": true, "initValue": "35.0", "comment": "手动调试设定频率(Hz)" },
+
+    { "name": "fbPump1", "dataType": "FB_PumpDrive", "comment": "1号变频水泵驱动功能块实例" },
+    { "name": "fbPump2", "dataType": "FB_PumpDrive", "comment": "2号变频水泵驱动功能块实例" }
+  ],
+  "pous": [
+    {
+      "name": "FB_PumpDrive",
+      "language": "ST",
+      "kind": "FB",
+      "parameters": [
+        { "name": "bEnable", "direction": "VAR_INPUT", "dataType": "BOOL", "comment": "水泵运行使能" },
+        { "name": "bThermalFault", "direction": "VAR_INPUT", "dataType": "BOOL", "comment": "热继过载故障输入" },
+        { "name": "bSysFault", "direction": "VAR_INPUT", "dataType": "BOOL", "comment": "系统级急停或缺水故障" },
+        { "name": "rReqHz", "direction": "VAR_INPUT", "dataType": "REAL", "comment": "请求频率给定(Hz)" },
+        { "name": "rMinHz", "direction": "VAR_INPUT", "dataType": "REAL", "comment": "最低频率下限(Hz)" },
+        { "name": "rMaxHz", "direction": "VAR_INPUT", "dataType": "REAL", "comment": "最高频率上限(Hz)" },
+        { "name": "bRunOut", "direction": "VAR_OUTPUT", "dataType": "BOOL", "comment": "变频接触器闭合输出" },
+        { "name": "bFaultOut", "direction": "VAR_OUTPUT", "dataType": "BOOL", "comment": "单泵故障指示输出" },
+        { "name": "rCmdHzOut", "direction": "VAR_OUTPUT", "dataType": "REAL", "comment": "斜坡限幅后实际输出频率(Hz)" },
+        { "name": "bLastEnable", "direction": "VAR", "dataType": "BOOL", "initValue": "0", "comment": "使能上升沿记忆" },
+        { "name": "stRuntime", "direction": "VAR", "dataType": "ST_PumpRuntime", "comment": "内部运行诊断统计结构" }
+      ],
+      "code": "// 水泵变频驱动控制与软启停限幅功能块\r\nIF bThermalFault OR bSysFault THEN\r\n    bRunOut := FALSE;\r\n    bFaultOut := bThermalFault;\r\n    rCmdHzOut := 0.0;\r\n    stRuntime.bRunning := FALSE;\r\n    stRuntime.bFault := bThermalFault;\r\n    stRuntime.rCurrentHz := 0.0;\r\nELSIF bEnable THEN\r\n    IF NOT bLastEnable THEN\r\n        stRuntime.diStartCount := stRuntime.diStartCount + 1;\r\n    END_IF;\r\n    bRunOut := TRUE;\r\n    bFaultOut := FALSE;\r\n    IF rReqHz > rMaxHz THEN\r\n        rCmdHzOut := rMaxHz;\r\n    ELSIF rReqHz < rMinHz THEN\r\n        rCmdHzOut := rMinHz;\r\n    ELSE\r\n        rCmdHzOut := rReqHz;\r\n    END_IF;\r\n    stRuntime.bRunning := TRUE;\r\n    stRuntime.bFault := FALSE;\r\n    stRuntime.rCurrentHz := rCmdHzOut;\r\nELSE\r\n    bRunOut := FALSE;\r\n    bFaultOut := FALSE;\r\n    rCmdHzOut := 0.0;\r\n    stRuntime.bRunning := FALSE;\r\n    stRuntime.rCurrentHz := 0.0;\r\nEND_IF;\r\nbLastEnable := bEnable;"
+    },
+    {
+      "name": "SBR_PRESS_PID",
+      "language": "ST",
+      "kind": "SBR",
+      "code": "// 恒压供水PI运算、双泵加减载迟滞与主备故障自动切换子程序\r\nIF g_iLeadPumpNo <> 1 AND g_iLeadPumpNo <> 2 THEN\r\n    g_iLeadPumpNo := 1;\r\nEND_IF;\r\n\r\n// 主用泵发生热继故障或收到定时轮换请求时自动切换主备泵\r\nIF (g_iLeadPumpNo = 1 AND g_bPump1Thermal AND NOT g_bPump2Thermal) THEN\r\n    g_iLeadPumpNo := 2;\r\n    g_diRotationCount := g_diRotationCount + 1;\r\nELSIF (g_iLeadPumpNo = 2 AND g_bPump2Thermal AND NOT g_bPump1Thermal) THEN\r\n    g_iLeadPumpNo := 1;\r\n    g_diRotationCount := g_diRotationCount + 1;\r\nELSIF g_bRotateReq THEN\r\n    IF g_iLeadPumpNo = 1 AND NOT g_bPump2Thermal THEN\r\n        g_iLeadPumpNo := 2;\r\n        g_diRotationCount := g_diRotationCount + 1;\r\n    ELSIF g_iLeadPumpNo = 2 AND NOT g_bPump1Thermal THEN\r\n        g_iLeadPumpNo := 1;\r\n        g_diRotationCount := g_diRotationCount + 1;\r\n    END_IF;\r\n    g_bRotateReq := FALSE;\r\nEND_IF;\r\n\r\n// 自动恒压PI运算与辅泵并网判断\r\nIF g_bSysRun AND NOT g_bAnyFault THEN\r\n    IF g_bAutoMode THEN\r\n        g_rIntegralTermHz := g_rIntegralTermHz + (g_rPressSetpointBar - g_rPressFeedbackBar) * g_stPidCfg.rKi * 0.1;\r\n        IF g_rIntegralTermHz > g_stPidCfg.rMaxHz THEN\r\n            g_rIntegralTermHz := g_stPidCfg.rMaxHz;\r\n        ELSIF g_rIntegralTermHz < 0.0 THEN\r\n            g_rIntegralTermHz := 0.0;\r\n        END_IF;\r\n\r\n        IF (g_rPressSetpointBar - g_rPressFeedbackBar) >= g_stPidCfg.rStageOnDiffBar THEN\r\n            g_bAssistStageOn := TRUE;\r\n        ELSIF (g_rPressSetpointBar - g_rPressFeedbackBar) <= g_stPidCfg.rStageOffDiffBar THEN\r\n            g_bAssistStageOn := FALSE;\r\n        END_IF;\r\n\r\n        IF g_iLeadPumpNo = 1 THEN\r\n            g_bPump1Enable := NOT g_bPump1Thermal;\r\n            g_bPump2Enable := g_bAssistStageOn AND NOT g_bPump2Thermal;\r\n            g_rPump1TargetHz := g_stPidCfg.rMinHz + (g_rPressSetpointBar - g_rPressFeedbackBar) * g_stPidCfg.rKp + g_rIntegralTermHz;\r\n            IF g_bPump2Enable THEN\r\n                g_rPump2TargetHz := g_rPump1TargetHz * 0.85;\r\n            ELSE\r\n                g_rPump2TargetHz := 0.0;\r\n            END_IF;\r\n        ELSE\r\n            g_bPump2Enable := NOT g_bPump2Thermal;\r\n            g_bPump1Enable := g_bAssistStageOn AND NOT g_bPump1Thermal;\r\n            g_rPump2TargetHz := g_stPidCfg.rMinHz + (g_rPressSetpointBar - g_rPressFeedbackBar) * g_stPidCfg.rKp + g_rIntegralTermHz;\r\n            IF g_bPump1Enable THEN\r\n                g_rPump1TargetHz := g_rPump2TargetHz * 0.85;\r\n            ELSE\r\n                g_rPump1TargetHz := 0.0;\r\n            END_IF;\r\n        END_IF;\r\n    ELSE\r\n        // 手动调试模式\r\n        g_bAssistStageOn := g_bManualPump1 AND g_bManualPump2;\r\n        g_bPump1Enable := g_bManualPump1 AND NOT g_bPump1Thermal;\r\n        g_bPump2Enable := g_bManualPump2 AND NOT g_bPump2Thermal;\r\n        g_rPump1TargetHz := g_rManualFreqHz;\r\n        g_rPump2TargetHz := g_rManualFreqHz;\r\n    END_IF;\r\nELSE\r\n    g_bPump1Enable := FALSE;\r\n    g_bPump2Enable := FALSE;\r\n    g_bAssistStageOn := FALSE;\r\n    g_rIntegralTermHz := 0.0;\r\n    g_rPump1TargetHz := 0.0;\r\n    g_rPump2TargetHz := 0.0;\r\nEND_IF;"
+    },
+    {
+      "name": "SBR_ROTATE_TIMER",
+      "language": "LD",
+      "kind": "SBR",
+      "networks": [
+        {
+          "comment": "子程序网络1：自动单泵连续运行IEC延时轮换计时器(TONR=60000ms即60秒演示周期)",
+          "il": "LD g_bSysRun\nAND g_bAutoMode\nANDI g_bAssistStageOn\nANDI g_bRotateTimerDone\nTONR K60000 - g_bRotateTimerDone g_diRotateElapsedMs"
+        },
+        {
+          "comment": "子程序网络2：轮换定时到达置位轮换请求标志",
+          "il": "LD g_bRotateTimerDone\nSET g_bRotateReq"
+        }
+      ]
+    },
+    {
+      "name": "MAIN",
+      "language": "LD",
+      "kind": "MAIN",
+      "networks": [
+        {
+          "comment": "网络1：系统级安全故障汇总(急停断开、水池缺水或双泵同时热继过载)",
+          "il": "LDI g_bEmergStopOk\nOR g_bLowWaterFault\nLD g_bPump1Thermal\nAND g_bPump2Thermal\nORB\nOUT g_bAnyFault"
+        },
+        {
+          "comment": "网络2：系统总启停自锁控制与手动模式直通(多分支ORB联锁)",
+          "il": "LD g_bStartBtn\nOR g_bSysRun\nLD g_bManualPump1\nOR g_bManualPump2\nANI g_bAutoMode\nORB\nANI g_bStopBtn\nANI g_bAnyFault\nOUT g_bSysRun"
+        },
+        {
+          "comment": "网络3：多输出分支状态灯驱动与恒压PI及轮换子程序调度(MPS/MRD/MPP)",
+          "il": "LD M8000\nMPS\nAND g_bSysRun\nOUT g_bSysRunLamp\nMRD\nAND g_bAssistStageOn\nOUT g_bAssistActiveLamp\nMRD\nCALL SBR_ROTATE_TIMER\nMPP\nCALL SBR_PRESS_PID"
+        },
+        {
+          "comment": "网络4：综合报警指示灯多源并联输出(系统级故障或任一水泵热继报警)",
+          "il": "LD g_bAnyFault\nOR g_bPump1Alarm\nOR g_bPump2Alarm\nOUT g_bSysAlarmLamp"
+        },
+        {
+          "comment": "网络5：调用1号变频水泵驱动功能块实例(fbPump1)",
+          "il": "LD M8000\nCALL_FB FB_PumpDrive fbPump1 g_bPump1Enable g_bPump1Thermal g_bAnyFault g_rPump1TargetHz g_stPidCfg.rMinHz g_stPidCfg.rMaxHz g_bPump1Contactor g_bPump1Alarm g_rPump1ActualHz"
+        },
+        {
+          "comment": "网络6：调用2号变频水泵驱动功能块实例(fbPump2)",
+          "il": "LD M8000\nCALL_FB FB_PumpDrive fbPump2 g_bPump2Enable g_bPump2Thermal g_bAnyFault g_rPump2TargetHz g_stPidCfg.rMinHz g_stPidCfg.rMaxHz g_bPump2Contactor g_bPump2Alarm g_rPump2ActualHz"
+        }
+      ]
+    }
+  ]
+}

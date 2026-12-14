@@ -1,0 +1,43 @@
+{
+  "status": "verified",
+  "attempts": [
+    {
+      "folder": "attempt-01",
+      "spec_sha256": "0bf4034cb7d8ab4d909a06f8d51a7375bffb30d8948b96c44003105f693d9d99",
+      "input_sha256": "682f1f921d69a9b11ddce169e3e524ee0306d25d3235b1f50c7523931981227d",
+      "summary": "统计 - (0)错误,(28)步占用/(200000)总容量,非保持变量区使用:40.61K/1792K,保持变量区使用:0.00K/256K",
+      "errors": 0,
+      "warnings": 0,
+      "issues": [],
+      "compiled": true
+    }
+  ],
+  "history": [],
+  "project_name": "H5USample",
+  "cpu": {
+    "server": {
+      "name": "inovance-autoshop-mcp",
+      "version": "1.0.0"
+    },
+    "tool_count": 22,
+    "version": "4.12.0.3",
+    "model": "H5U",
+    "gcmModal": "H5U",
+    "hardwareFile": "H5U.dll"
+  },
+  "checks": {
+    "pous": 4,
+    "globals": 3,
+    "instances": 1,
+    "review": [],
+    "st_object_sha256": "bf5242f402d86b990326e824a0e3917c98f57e4e51ff3314a879ed0c93641e6e",
+    "sha256": "1539af0063eafdd4251bc682d6cd065f88f127a57032d516fb16ed64f8f72b82",
+    "artifacts": {
+      "Output.prg": "3bfe2324eba14f55199d5bb4d0ee72d265a7453fc78b0c6e66d265ae21adb63b",
+      "userprog.prg": "e0bf2b33022e2819b36e31f9cdea1626ca7191b8f33addc126eb444be044f5f2"
+    },
+    "summary": "统计 - (0)错误,(28)步占用/(200000)总容量,非保持变量区使用:40.61K/1792K,保持变量区使用:0.00K/256K",
+    "warnings": 0,
+    "elapsed_ms": 1828
+  }
+}

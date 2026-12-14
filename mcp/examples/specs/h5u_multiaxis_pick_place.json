@@ -1,0 +1,250 @@
+{
+  "projectPath": "./examples/h5u_multiaxis_pick_place/H5U_MultiAxis_PickPlace.hcpp",
+  "model": "H5U",
+  "description": "H5U Multi-Axis Servo Pick-and-Place Motion Control Flagship: Pulse + EtherCAT + Virtual Axes, MC_Power/MC_Home/MC_MoveAbsolute/MC_Stop/MC_Reset, ENUM, STRUCT with 1D/2D ARRAYs, ST FC, LD FB, ST FB, Timed Interrupt INT_10MS, Multi-GVT, GL20 Local I/O, Ethernet Modbus-TCP, COM0 Modbus-RTU, and HMI Tag Export",
+  "hardware": {
+    "plcIp": "192.168.1.88",
+    "subnetMask": "255.255.255.0",
+    "gateway": "192.168.1.1",
+    "modbusTcpPort": 502,
+    "comPorts": [
+      {
+        "port": 0,
+        "stationId": 1,
+        "baudRate": 115200,
+        "timeoutMs": 500
+      }
+    ],
+    "localModules": [
+      {
+        "model": "GL20-0808ETN"
+      }
+    ]
+  },
+  "etherCatCycleUs": 2000,
+  "motionAxes": [
+    {
+      "axisId": 0,
+      "name": "Axis_X",
+      "axisType": "Pulse",
+      "pulseChannel": 0,
+      "isLinear": true,
+      "pulsesPerRev": 10000,
+      "unitsPerRev": 10.0,
+      "maxVelocity": 500.0,
+      "maxAcceleration": 5000.0,
+      "emergencyStopDecel": 10000.0,
+      "homingMode": 35,
+      "enableSoftLimit": true,
+      "softLimitPositive": 800.0,
+      "softLimitNegative": -5.0
+    },
+    {
+      "axisId": 1,
+      "name": "Axis_Z",
+      "axisType": "EtherCAT",
+      "slaveStationId": 1,
+      "slaveModelName": "SV660N",
+      "isLinear": true,
+      "pulsesPerRev": 131072,
+      "unitsPerRev": 5.0,
+      "maxVelocity": 300.0,
+      "maxAcceleration": 3000.0,
+      "emergencyStopDecel": 8000.0,
+      "homingMode": 35,
+      "enableSoftLimit": true,
+      "softLimitPositive": 250.0,
+      "softLimitNegative": -2.0
+    },
+    {
+      "axisId": 2,
+      "name": "Axis_Master",
+      "axisType": "Virtual",
+      "isLinear": false,
+      "moduloPeriod": 360.0,
+      "maxVelocity": 720.0,
+      "maxAcceleration": 7200.0
+    }
+  ],
+  "enums": [
+    {
+      "name": "E_PickPlaceState",
+      "members": [
+        { "name": "STATE_IDLE", "value": 0, "comment": "待机空闲" },
+        { "name": "STATE_HOMING", "value": 10, "comment": "多轴回原点中" },
+        { "name": "STATE_MOVE_PICK", "value": 20, "comment": "移动至取料点" },
+        { "name": "STATE_PICK_DOWN", "value": 30, "comment": "Z轴下降吸料" },
+        { "name": "STATE_MOVE_PLACE", "value": 40, "comment": "移动至放料点" },
+        { "name": "STATE_PLACE_DOWN", "value": 50, "comment": "Z轴下降放料" },
+        { "name": "STATE_FAULT", "value": 99, "comment": "故障停机" }
+      ]
+    }
+  ],
+  "structs": [
+    {
+      "name": "ST_PickPlaceRecipe",
+      "members": [
+        { "name": "arPosX", "dataType": "ARRAY[0..3] OF REAL", "comment": "4工位X轴目标坐标(mm)" },
+        { "name": "arPosZ", "dataType": "ARRAY[0..3] OF REAL", "comment": "4工位Z轴目标坐标(mm)" },
+        { "name": "rRunVelX", "dataType": "REAL", "initValue": "200.0", "comment": "X轴运行速度(mm/s)" },
+        { "name": "rRunVelZ", "dataType": "REAL", "initValue": "120.0", "comment": "Z轴运行速度(mm/s)" },
+        { "name": "iActiveSlot", "dataType": "INT", "initValue": "0", "comment": "当前执行工位索引(0..3)" }
+      ]
+    },
+    {
+      "name": "ST_AxisDiag",
+      "members": [
+        { "name": "bReady", "dataType": "BOOL", "comment": "伺服使能就绪" },
+        { "name": "bHomed", "dataType": "BOOL", "comment": "回原点完成" },
+        { "name": "bInPos", "dataType": "BOOL", "comment": "绝对定位到位" },
+        { "name": "bBusy", "dataType": "BOOL", "comment": "运动指令执行中" },
+        { "name": "bError", "dataType": "BOOL", "comment": "轴指令报错" },
+        { "name": "iErrorId", "dataType": "INT", "comment": "最新错误码" }
+      ]
+    }
+  ],
+  "variableTables": [
+    {
+      "tableName": "HMI_Vars",
+      "variables": [
+        { "name": "hmi_bAutoStart", "dataType": "BOOL", "softElem": "M100", "comment": "HMI自动循环启动" },
+        { "name": "hmi_bHomeCmd", "dataType": "BOOL", "softElem": "M101", "comment": "HMI一键回原点" },
+        { "name": "hmi_bStopCmd", "dataType": "BOOL", "softElem": "M102", "comment": "HMI受控停止" },
+        { "name": "hmi_bResetFault", "dataType": "BOOL", "softElem": "M103", "comment": "HMI故障复位" },
+        { "name": "hmi_iStepCode", "dataType": "INT", "softElem": "D100", "comment": "HMI当前工艺步号" },
+        { "name": "hmi_diCycleCount", "dataType": "DINT", "softElem": "D110", "retain": true, "comment": "HMI累计取放料件数(掉电保持)" },
+        { "name": "hmi_rScaledLoad", "dataType": "REAL", "softElem": "D120", "comment": "HMI真空负压标定值(kPa)" }
+      ]
+    }
+  ],
+  "variables": [
+    { "name": "g_bStartBtn", "dataType": "BOOL", "softElem": "X0", "comment": "面板启动按钮" },
+    { "name": "g_bStopBtn", "dataType": "BOOL", "softElem": "X1", "comment": "面板停止按钮(NC)" },
+    { "name": "g_bEStopOk", "dataType": "BOOL", "softElem": "X2", "comment": "急停回路正常" },
+    { "name": "g_bSafetyDoorOk", "dataType": "BOOL", "softElem": "X3", "comment": "安全门联锁闭合" },
+    { "name": "g_bVacSensor", "dataType": "BOOL", "softElem": "X4", "comment": "真空吸盘到位检测" },
+    { "name": "g_bServoEnableOut", "dataType": "BOOL", "softElem": "Y0", "comment": "伺服使能指示灯" },
+    { "name": "g_bVacuumValve", "dataType": "BOOL", "softElem": "Y1", "comment": "真空吸盘电磁阀" },
+    { "name": "g_bRunLamp", "dataType": "BOOL", "softElem": "Y2", "comment": "运行绿灯" },
+    { "name": "g_bFaultLamp", "dataType": "BOOL", "softElem": "Y3", "comment": "报警红灯" },
+    { "name": "g_bSysEnabled", "dataType": "BOOL", "softElem": "M0", "comment": "系统安全使能总标志" },
+    { "name": "g_bAutoRunning", "dataType": "BOOL", "softElem": "M1", "comment": "自动运行标志" },
+    { "name": "g_bFaultLatched", "dataType": "BOOL", "softElem": "M2", "comment": "系统故障锁存" },
+    { "name": "g_bMoveXTrigger", "dataType": "BOOL", "comment": "X轴绝对定位触发" },
+    { "name": "g_bMoveZTrigger", "dataType": "BOOL", "comment": "Z轴绝对定位触发" },
+    { "name": "g_rTargetX", "dataType": "REAL", "initValue": "0.0", "comment": "X轴当前目标位置(mm)" },
+    { "name": "g_rTargetZ", "dataType": "REAL", "initValue": "0.0", "comment": "Z轴当前目标位置(mm)" },
+    { "name": "g_iRawVacAdc", "dataType": "INT", "softElem": "D200", "initValue": "2048", "comment": "真空传感器模拟量原始值" },
+    { "name": "g_diIntTickCount", "dataType": "DINT", "initValue": "0", "comment": "10ms定时中断心跳计数" },
+    { "name": "g_eState", "dataType": "E_PickPlaceState", "initValue": "0", "comment": "取放料主状态机枚举" },
+    { "name": "g_arMatrix", "dataType": "ARRAY[0..1, 0..2] OF INT", "comment": "2x3料盘料位状态矩阵" },
+    { "name": "g_stRecipe", "dataType": "ST_PickPlaceRecipe", "retain": true, "comment": "掉电保持取放料工艺配方" },
+    { "name": "g_stDiagX", "dataType": "ST_AxisDiag", "comment": "X轴运动诊断结构" },
+    { "name": "g_stDiagZ", "dataType": "ST_AxisDiag", "comment": "Z轴运动诊断结构" },
+    { "name": "fbSafetyInterlock", "dataType": "FB_SafetyInterlockLD", "comment": "梯形图安全联锁功能块实例" },
+    { "name": "fbCycleMgr", "dataType": "FB_PickPlaceSeq", "comment": "ST取放料节拍统计功能块实例" }
+  ],
+  "pous": [
+    {
+      "name": "FC_ScaleLinear",
+      "language": "ST",
+      "kind": "FC",
+      "parameters": [
+        { "name": "iRaw", "direction": "VAR_INPUT", "dataType": "INT", "comment": "模拟量原始码值" },
+        { "name": "rRawMax", "direction": "VAR_INPUT", "dataType": "REAL", "initValue": "4095.0", "comment": "满量程码值" },
+        { "name": "rEngMin", "direction": "VAR_INPUT", "dataType": "REAL", "initValue": "-100.0", "comment": "工程量下限" },
+        { "name": "rEngMax", "direction": "VAR_INPUT", "dataType": "REAL", "initValue": "0.0", "comment": "工程量上限" },
+        { "name": "rOut", "direction": "VAR_OUTPUT", "dataType": "REAL", "comment": "标定后工程量" },
+        { "name": "rRatio", "direction": "VAR", "dataType": "REAL", "comment": "归一化比例临时变量" }
+      ],
+      "code": "IF rRawMax > 0.0 THEN\n    rRatio := INT_TO_REAL(iRaw) / rRawMax;\nELSE\n    rRatio := 0.0;\nEND_IF;\nIF rRatio < 0.0 THEN\n    rRatio := 0.0;\nELSIF rRatio > 1.0 THEN\n    rRatio := 1.0;\nEND_IF;\nrOut := rEngMin + rRatio * (rEngMax - rEngMin);"
+    },
+    {
+      "name": "FB_SafetyInterlockLD",
+      "language": "LD",
+      "kind": "FB",
+      "parameters": [
+        { "name": "bEStopOk", "direction": "VAR_INPUT", "dataType": "BOOL", "comment": "急停正常" },
+        { "name": "bDoorClosed", "direction": "VAR_INPUT", "dataType": "BOOL", "comment": "安全门闭合" },
+        { "name": "bAxisErr", "direction": "VAR_INPUT", "dataType": "BOOL", "comment": "任意轴故障" },
+        { "name": "bReset", "direction": "VAR_INPUT", "dataType": "BOOL", "comment": "复位信号" },
+        { "name": "bSafeOk", "direction": "VAR_OUTPUT", "dataType": "BOOL", "comment": "安全回路允许输出" },
+        { "name": "bFaultOut", "direction": "VAR_OUTPUT", "dataType": "BOOL", "comment": "故障锁存输出" }
+      ],
+      "networks": [
+        {
+          "comment": "网络1：安全门与急停双重联锁及无故障输出",
+          "il": "LD bEStopOk\nAND bDoorClosed\nANDI bFaultOut\nOUT bSafeOk"
+        },
+        {
+          "comment": "网络2：急停断开或轴故障触发锁存，复位按钮解除",
+          "il": "LDI bEStopOk\nOR bAxisErr\nOR bFaultOut\nANDI bReset\nOUT bFaultOut"
+        }
+      ]
+    },
+    {
+      "name": "FB_PickPlaceSeq",
+      "language": "ST",
+      "kind": "FB",
+      "parameters": [
+        { "name": "bEnable", "direction": "VAR_INPUT", "dataType": "BOOL", "comment": "自动允许" },
+        { "name": "bInPosX", "direction": "VAR_INPUT", "dataType": "BOOL", "comment": "X轴到位" },
+        { "name": "bInPosZ", "direction": "VAR_INPUT", "dataType": "BOOL", "comment": "Z轴到位" },
+        { "name": "bVacOk", "direction": "VAR_INPUT", "dataType": "BOOL", "comment": "真空吸附确认" },
+        { "name": "bCycleDonePulse", "direction": "VAR_OUTPUT", "dataType": "BOOL", "comment": "单周期完成脉冲" },
+        { "name": "diTotalCycles", "direction": "VAR_IN_OUT", "dataType": "DINT", "comment": "累计件数" },
+        { "name": "bPrevDone", "direction": "VAR", "dataType": "BOOL", "comment": "上升沿记忆" }
+      ],
+      "code": "IF bEnable AND bInPosX AND bInPosZ AND bVacOk THEN\n    IF NOT bPrevDone THEN\n        diTotalCycles := diTotalCycles + 1;\n        bCycleDonePulse := TRUE;\n    ELSE\n        bCycleDonePulse := FALSE;\n    END_IF;\n    bPrevDone := TRUE;\nELSE\n    bCycleDonePulse := FALSE;\n    bPrevDone := FALSE;\nEND_IF;"
+    },
+    {
+      "name": "SBR_MOTION_CTRL",
+      "language": "ST",
+      "kind": "SBR",
+      "code": "// 1. 初始化默认4工位坐标配方（首次上电若为0则写入默认点位）\nIF g_stRecipe.rRunVelX <= 1.0 THEN\n    g_stRecipe.arPosX[0] := 50.0;\n    g_stRecipe.arPosX[1] := 250.0;\n    g_stRecipe.arPosX[2] := 450.0;\n    g_stRecipe.arPosX[3] := 650.0;\n    g_stRecipe.arPosZ[0] := 120.0;\n    g_stRecipe.arPosZ[1] := 120.0;\n    g_stRecipe.arPosZ[2] := 115.0;\n    g_stRecipe.arPosZ[3] := 115.0;\n    g_stRecipe.rRunVelX := 200.0;\n    g_stRecipe.rRunVelZ := 120.0;\nEND_IF;\n\n// 2. 模拟量真空负压标定（调用自定义 ST 函数 FC_ScaleLinear）\nFC_ScaleLinear(iRaw := g_iRawVacAdc, rRawMax := 4095.0, rEngMin := -100.0, rEngMax := 0.0, rOut => hmi_rScaledLoad);\n\n// 3. X轴(本地脉冲轴) 与 Z轴(EtherCAT伺服轴) 伺服使能\nMC_Power(Enable := g_bSysEnabled, Axis := Axis_X, Status => g_stDiagX.bReady, Busy => g_stDiagX.bBusy, Error => g_stDiagX.bError, ErrorID => g_stDiagX.iErrorId);\nMC_Power(Enable := g_bSysEnabled, Axis := Axis_Z, Status => g_stDiagZ.bReady, Busy => g_stDiagZ.bBusy, Error => g_stDiagZ.bError, ErrorID => g_stDiagZ.iErrorId);\n\n// 4. 多轴原点回归\nMC_Home(Execute := hmi_bHomeCmd AND g_stDiagX.bReady, Axis := Axis_X, Position := 0.0, Done => g_stDiagX.bHomed, Busy => g_stDiagX.bBusy, CommandAborted => , Error => g_stDiagX.bError, ErrorID => g_stDiagX.iErrorId);\nMC_Home(Execute := hmi_bHomeCmd AND g_stDiagZ.bReady, Axis := Axis_Z, Position := 0.0, Done => g_stDiagZ.bHomed, Busy => g_stDiagZ.bBusy, CommandAborted => , Error => g_stDiagZ.bError, ErrorID => g_stDiagZ.iErrorId);\n\n// 5. 多轴绝对定位\nMC_MoveAbsolute(Execute := g_bMoveXTrigger AND g_stDiagX.bReady, Axis := Axis_X, Position := g_rTargetX, Velocity := g_stRecipe.rRunVelX, Acceleration := 2000.0, Deceleration := 2000.0, CurveType := 0, Direction := 0, Done => g_stDiagX.bInPos, Busy => g_stDiagX.bBusy, CommandAborted => , Error => g_stDiagX.bError, ErrorID => g_stDiagX.iErrorId);\nMC_MoveAbsolute(Execute := g_bMoveZTrigger AND g_stDiagZ.bReady, Axis := Axis_Z, Position := g_rTargetZ, Velocity := g_stRecipe.rRunVelZ, Acceleration := 1500.0, Deceleration := 1500.0, CurveType := 0, Direction := 0, Done => g_stDiagZ.bInPos, Busy => g_stDiagZ.bBusy, CommandAborted => , Error => g_stDiagZ.bError, ErrorID => g_stDiagZ.iErrorId);\n\n// 6. 受控停止与轴故障复位\nMC_Stop(Execute := hmi_bStopCmd, Axis := Axis_X, Deceleration := 5000.0, CurveType := 0, Done => , Busy => , Error => , ErrorID => );\nMC_Stop(Execute := hmi_bStopCmd, Axis := Axis_Z, Deceleration := 5000.0, CurveType := 0, Done => , Busy => , Error => , ErrorID => );\nMC_Reset(Execute := hmi_bResetFault, Axis := Axis_X, Done => , Busy => , Error => , ErrorID => );\nMC_Reset(Execute := hmi_bResetFault, Axis := Axis_Z, Done => , Busy => , Error => , ErrorID => );\n\n// 7. 工艺状态机与二维矩阵计数更新\nIF g_bFaultLatched THEN\n    g_eState := STATE_FAULT;\n    g_bMoveXTrigger := FALSE;\n    g_bMoveZTrigger := FALSE;\n    g_bVacuumValve := FALSE;\nELSIF g_bAutoRunning AND g_stDiagX.bReady AND g_stDiagZ.bReady THEN\n    IF g_stRecipe.iActiveSlot < 0 OR g_stRecipe.iActiveSlot > 3 THEN\n        g_stRecipe.iActiveSlot := 0;\n    END_IF;\n    g_rTargetX := g_stRecipe.arPosX[g_stRecipe.iActiveSlot];\n    g_rTargetZ := g_stRecipe.arPosZ[g_stRecipe.iActiveSlot];\n    g_bMoveXTrigger := TRUE;\n    g_bMoveZTrigger := g_stDiagX.bInPos;\n    g_bVacuumValve := g_stDiagZ.bInPos;\n    g_eState := STATE_MOVE_PICK;\n    g_arMatrix[0, 0] := 1;\nELSE\n    g_eState := STATE_IDLE;\n    g_bMoveXTrigger := FALSE;\n    g_bMoveZTrigger := FALSE;\n    g_bVacuumValve := FALSE;\nEND_IF;\n\nfbCycleMgr(bEnable := g_bAutoRunning, bInPosX := g_stDiagX.bInPos, bInPosZ := g_stDiagZ.bInPos, bVacOk := g_bVacSensor, bCycleDonePulse => , diTotalCycles := hmi_diCycleCount);\nhmi_iStepCode := DINT_TO_INT(g_diIntTickCount MOD 1000);"
+    },
+    {
+      "name": "INT_10MS",
+      "language": "ST",
+      "kind": "INT",
+      "interruptEvent": "TIMED_1",
+      "timerMs": 10,
+      "code": "// 10ms 周期定时中断：系统高精度节拍计数\ng_diIntTickCount := g_diIntTickCount + 1;"
+    },
+    {
+      "name": "MAIN",
+      "language": "LD",
+      "kind": "MAIN",
+      "networks": [
+        {
+          "comment": "网络1：调用梯形图安全联锁功能块 FB_SafetyInterlockLD",
+          "il": "LD M8000\nCALL_FB FB_SafetyInterlockLD fbSafetyInterlock g_bEStopOk g_bSafetyDoorOk g_stDiagX.bError hmi_bResetFault g_bSysEnabled g_bFaultLatched"
+        },
+        {
+          "comment": "网络2：面板或HMI启停自锁控制（多分支并联ORB + 安全联锁）",
+          "il": "LD g_bStartBtn\nOR hmi_bAutoStart\nOR g_bAutoRunning\nAND g_bStopBtn\nAND g_bSysEnabled\nANDI hmi_bStopCmd\nOUT g_bAutoRunning"
+        },
+        {
+          "comment": "网络3：调用多轴伺服运动控制主子程序 SBR_MOTION_CTRL",
+          "il": "LD M8000\nCALL SBR_MOTION_CTRL"
+        },
+        {
+          "comment": "网络4：伺服使能、运行绿灯与故障红灯指示输出（MPS/MRD/MPP多输出分支）",
+          "il": "LD g_bSysEnabled\nMPS\nOUT g_bServoEnableOut\nMPP\nAND g_bAutoRunning\nOUT g_bRunLamp"
+        },
+        {
+          "comment": "网络5：系统故障指示灯输出",
+          "il": "LD g_bFaultLatched\nOR g_stDiagX.bError\nOR g_stDiagZ.bError\nOUT g_bFaultLamp"
+        }
+      ]
+    }
+  ],
+  "hmiExport": {
+    "format": "ebpro_csv",
+    "plcDeviceName": "Inovance_H5U_PickPlace",
+    "onlyMappedOrHmi": true,
+    "outputPath": "./examples/h5u_multiaxis_pick_place/H5U_MultiAxis_PickPlace_HMI_EBPro.csv"
+  },
+  "compile": true,
+  "packHcpp": true
+}

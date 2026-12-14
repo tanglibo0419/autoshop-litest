@@ -1,0 +1,6 @@
+{
+  "reason": "算例约定将输入值乘以二写入输出。变量表中仅 g_InputValue 是输入，g_OutputValue 为赋值目标。",
+  "pou": "SBR_Calc",
+  "before": "g_OutputValue := g_InpuzValue * 2;",
+  "after": "g_OutputValue := g_InputValue * 2;"
+}

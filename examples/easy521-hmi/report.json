@@ -1,0 +1,72 @@
+{
+  "status": "verified",
+  "attempts": [
+    {
+      "folder": "attempt-01",
+      "spec_sha256": "b017354d45a6b6aa4d04c9cf06ac381c2c30ad6a02693e289556349fc97ea03d",
+      "input_sha256": "0b99f6c62ce736638f2a5c98297fe29574fca1396fa68daf8438202e038f9f4b",
+      "summary": "统计 - (1)错误",
+      "errors": 1,
+      "warnings": 0,
+      "issues": [
+        {
+          "severity": "error",
+          "message": "错误  SBR_Calc, 【行号:1】: 错误:请检查“;”、关键字（正确/缺失）、变量名、函数名、条件语句、赋值语句（是否常量）、参数个数等完整性、CASE语句标签是否存在、FOR语句变量类型是否匹配",
+          "pou": "SBR_Calc",
+          "line": 1,
+          "context": {
+            "1": "g_OutputValue := g_InputValue * 2；"
+          }
+        }
+      ],
+      "compiled": false,
+      "error": null,
+      "repair": {
+        "pou": "SBR_Calc",
+        "line": 1,
+        "before": "g_OutputValue := g_InputValue * 2；",
+        "after": "g_OutputValue := g_InputValue * 2;",
+        "rule": "fullwidth_semicolon"
+      }
+    },
+    {
+      "folder": "attempt-02",
+      "spec_sha256": "8a6c585f53982e635e907f981c570b1003530df70c79e5f6db53a17e63beb4ee",
+      "input_sha256": "8ecca0bb10b23ff8ea771e296035746bb19f040fe830e7cb8963a442b3e5862d",
+      "summary": "统计 - (0)错误,(28)步占用/(200000)总容量,非保持变量区使用:40.60K/1920K,保持变量区使用:0.00K/128K",
+      "errors": 0,
+      "warnings": 0,
+      "issues": [],
+      "compiled": true
+    }
+  ],
+  "history": [],
+  "project_name": "EasyHMI",
+  "cpu": {
+    "server": {
+      "name": "inovance-autoshop-mcp",
+      "version": "1.0.0"
+    },
+    "tool_count": 22,
+    "version": "4.12.0.3",
+    "model": "Easy521",
+    "gcmModal": "H6UA8",
+    "hardwareFile": "H6UA8.dll"
+  },
+  "checks": {
+    "pous": 2,
+    "globals": 2,
+    "instances": 0,
+    "review": [],
+    "st_object_sha256": "98824ceece639538c707d380deb7e9c7e4e5b621da5b3cb7b211418b173eecba",
+    "hmi_tags": 2,
+    "sha256": "60bee6b5a3082943adfa2ccc5f37e9734b0acc5e42552291f226c9ba671c1f82",
+    "artifacts": {
+      "Output.prg": "3bfe2324eba14f55199d5bb4d0ee72d265a7453fc78b0c6e66d265ae21adb63b",
+      "userprog.prg": "e0bf2b33022e2819b36e31f9cdea1626ca7191b8f33addc126eb444be044f5f2"
+    },
+    "summary": "统计 - (0)错误,(28)步占用/(200000)总容量,非保持变量区使用:40.60K/1920K,保持变量区使用:0.00K/128K",
+    "warnings": 0,
+    "elapsed_ms": 1752
+  }
+}

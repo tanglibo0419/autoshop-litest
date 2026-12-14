@@ -1,0 +1,13 @@
+* text=auto
+*.bin binary
+*.pdf binary
+*.hcpp binary
+*.csv -text
+*.patch -text
+*.py text eol=lf
+*.md text eol=lf
+*.st text eol=lf
+*.json text eol=lf
+*.ps1 text eol=crlf
+*.patch -whitespace
+*.csv whitespace=cr-at-eol

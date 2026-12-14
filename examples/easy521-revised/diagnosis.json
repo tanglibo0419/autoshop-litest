@@ -1,0 +1,44 @@
+{
+  "status": "compile_failed",
+  "attempts": [
+    {
+      "folder": "attempt-01",
+      "spec_sha256": "2d38b88492fa71b5ab75c520cfdb077e3e6ec23b46f2f7cb0d14168686ba073b",
+      "input_sha256": "28a8c3c894386df34828219037581e3bc39f1778c2f0f07253b87233e13608d6",
+      "summary": "统计 - (1)错误",
+      "errors": 1,
+      "warnings": 0,
+      "issues": [
+        {
+          "severity": "error",
+          "message": "错误  SBR_Calc, 【行号:2】: 错误：'G_INPUZVALUE'不存在或者其成员变量不存在",
+          "pou": "SBR_Calc",
+          "line": 2,
+          "context": {
+            "1": "// 离线计算验证",
+            "2": "g_OutputValue := g_InpuzValue * 2;"
+          },
+          "candidates_only": [
+            "g_InputValue",
+            "g_OutputValue"
+          ]
+        }
+      ],
+      "compiled": false,
+      "error": null
+    }
+  ],
+  "history": [],
+  "project_name": "EasySymbol",
+  "cpu": {
+    "server": {
+      "name": "inovance-autoshop-mcp",
+      "version": "1.0.0"
+    },
+    "tool_count": 22,
+    "version": "4.12.0.3",
+    "model": "Easy521",
+    "gcmModal": "H6UA8",
+    "hardwareFile": "H6UA8.dll"
+  }
+}
